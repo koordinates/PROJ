@@ -2,15 +2,17 @@
 steps:
   - label: ":debian: arm64: Build & Package"
     command: ".buildkite/build.sh"
-    agents:
-      queue: "default_arm64"
+    # Cross-compiled in an amd64 container.
+    env:
+      DOCKER_DEFAULT_PLATFORM: linux/amd64
+      TARGET_ARCH: arm64
     artifact_paths:
       - "build-*/*"
 
   - label: ":debian: amd64: Build & Package"
     command: ".buildkite/build.sh"
-    agents:
-      queue: "default"
+    env:
+      DOCKER_DEFAULT_PLATFORM: linux/amd64
     artifact_paths:
       - "build-*/*"
 

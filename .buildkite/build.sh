@@ -40,13 +40,18 @@ mkdir -p "${BUILDS_DIR}"
 
 SRC_DIR=$(realpath "$(dirname -- "${BASH_SOURCE[0]}")/..")
 
-echo "Building for $DIST"
+BUILD_COMMAND=(/kx/buildscripts/build_binary_package.sh -uc -us)
+if [ "${TARGET_ARCH-}" = arm64 ]; then
+    BUILD_COMMAND=(.buildkite/cross-build-arm64.sh)
+fi
+
+echo "Building for $DIST ${TARGET_ARCH:-amd64}"
 docker run --rm \
     -v "${SRC_DIR}:/kx/source" \
     --tmpfs /tmp:exec \
     -w /kx/source \
-    "${ECR}/trixiebuild:cds-trixiebuild.latest" \
-    /kx/buildscripts/build_binary_package.sh -uc -us
+    "${ECR}/trixiebuild:master.latest" \
+    "${BUILD_COMMAND[@]}"
 
 echo "--- Signing debian archives ..."
 time docker run \
@@ -55,11 +60,5 @@ time docker run \
     -w "/src" \
     "${ECR}/ci-tools:latest" \
     sign-debs build-trixie/*.deb
-
-# Both jobs build the arch-independent packages, and each signs its own copy.
-# aptly refuses a second, different file with the same name, so publish amd64's.
-if [ "$(uname -m)" != "x86_64" ]; then
-    rm -f build-trixie/*_all.deb
-fi
 
 mv build-trixie "build-${BUILDKITE_JOB_ID}"
